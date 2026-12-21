@@ -19,6 +19,7 @@ namespace LiquidSort.Visuals
     {
         private static readonly Dictionary<TubeStyleType, TubeVisualSet> TubeCache = new Dictionary<TubeStyleType, TubeVisualSet>();
         private static readonly Dictionary<string, Sprite> PanelCache = new Dictionary<string, Sprite>();
+        private static readonly Dictionary<BoosterType, Sprite> BoosterIconCache = new Dictionary<BoosterType, Sprite>();
         private static Sprite _whiteSprite;
         private static Sprite _circleSprite;
         private static Sprite _gearSprite;
@@ -484,27 +485,129 @@ namespace LiquidSort.Visuals
         public static Sprite GetSpotlightOverlaySprite()
         {
             if (_spotlightSprite != null) return _spotlightSprite;
-            const int size = 256;
+            const int size = 512;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
 
             float c = (size - 1) * 0.5f;
-            float innerR = size * 0.085f;
-            float outerR = size * 0.165f;
+            float innerR = size * 0.022f;
+            float outerR = size * 0.042f;
 
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
                     float d = Vector2.Distance(new Vector2(x, y), new Vector2(c, c));
-                    float a = Mathf.SmoothStep(0f, 0.96f, Mathf.InverseLerp(innerR, outerR, d));
-                    tex.SetPixel(x, y, new Color(0.01f, 0.01f, 0.04f, a));
+                    float a = Mathf.SmoothStep(0f, 1.0f, Mathf.InverseLerp(innerR, outerR, d));
+                    tex.SetPixel(x, y, new Color(0.01f, 0.01f, 0.03f, a));
                 }
             }
             tex.Apply();
             _spotlightSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             return _spotlightSprite;
+        }
+
+        public static Sprite GetBoosterIconSprite(BoosterType type)
+        {
+            if (BoosterIconCache.TryGetValue(type, out Sprite cached)) return cached;
+
+            const int size = 128;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y / (float)(size - 1)) - 0.5f;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x / (float)(size - 1)) - 0.5f;
+                    Color col = Color.clear;
+
+                    if (type == BoosterType.ExtraTube)
+                    {
+                        // Mini glossy test tube + green '+' badge
+                        float tubeD = SdRoundBox(nx + 0.08f, ny + 0.03f, 0.14f, 0.34f, 0.13f);
+                        float rimD = SdRoundBox(nx + 0.08f, ny - 0.32f, 0.18f, 0.035f, 0.025f);
+                        float insideA = Mathf.Clamp01(-tubeD * 140f + 0.5f);
+                        float wallBand = Mathf.Clamp01(1f - Mathf.Abs(tubeD - 0.015f) / 0.025f);
+                        float rimA = Mathf.Clamp01(-rimD * 140f + 0.5f);
+
+                        if (insideA > 0.01f)
+                        {
+                            Color baseGlass = new Color(0.18f, 0.24f, 0.45f, insideA * 0.55f);
+                            if (ny < 0.10f)
+                            {
+                                baseGlass = BlendOver(baseGlass, new Color(0.09f, 0.85f, 0.84f, insideA));
+                            }
+                            col = baseGlass;
+                        }
+                        if (wallBand > 0.01f) col = BlendOver(col, new Color(0.95f, 0.98f, 1f, wallBand));
+                        if (rimA > 0.01f) col = BlendOver(col, new Color(0.92f, 0.96f, 1f, rimA));
+
+                        // Green '+' badge top-right
+                        float px = nx - 0.20f;
+                        float py = ny - 0.16f;
+                        float badgeD = Vector2.Distance(new Vector2(px, py), Vector2.zero) - 0.16f;
+                        float badgeA = Mathf.Clamp01(-badgeD * 140f + 0.5f);
+                        if (badgeA > 0.01f)
+                        {
+                            bool inPlus = (Mathf.Abs(px) < 0.035f && Mathf.Abs(py) < 0.10f) || (Mathf.Abs(py) < 0.035f && Mathf.Abs(px) < 0.10f);
+                            Color bCol = inPlus ? Color.white : new Color(0.15f, 0.86f, 0.24f, 1f);
+                            bCol.a = badgeA;
+                            col = BlendOver(col, bCol);
+                        }
+                    }
+                    else if (type == BoosterType.FreezeTime)
+                    {
+                        // Icy-cyan 6-pointed snowflake crystal
+                        float r = Mathf.Sqrt(nx * nx + ny * ny);
+                        float ang = Mathf.Atan2(ny, nx);
+                        float spoke = Mathf.Abs(Mathf.Sin(ang * 3f));
+                        float arm = Mathf.Clamp01((0.055f - spoke * r) * 110f) * Mathf.Clamp01((0.40f - r) * 80f);
+                        float branch = Mathf.Clamp01((0.04f - Mathf.Abs(r - 0.24f)) * 90f) * Mathf.Clamp01((0.25f - Mathf.Abs(Mathf.Cos(ang * 3f))) * 6f);
+                        float core = Mathf.Clamp01((0.12f - r) * 100f);
+                        float a = Mathf.Clamp01(Mathf.Max(arm, Mathf.Max(branch, core)));
+                        if (a > 0.01f)
+                        {
+                            Color ice = Color.Lerp(new Color(0.15f, 0.88f, 1f, 1f), Color.white, core * 0.75f);
+                            ice.a = a;
+                            col = ice;
+                        }
+                    }
+                    else if (type == BoosterType.Hint)
+                    {
+                        // Glowing golden lightbulb
+                        float bulbD = Vector2.Distance(new Vector2(nx, ny - 0.09f), Vector2.zero) - 0.23f;
+                        float neckD = SdRoundBox(nx, ny + 0.14f, 0.11f, 0.09f, 0.03f);
+                        float baseD = SdRoundBox(nx, ny + 0.28f, 0.10f, 0.07f, 0.03f);
+                        float glassD = SmoothMin(bulbD, neckD, 0.04f);
+
+                        float glassA = Mathf.Clamp01(-glassD * 140f + 0.5f);
+                        float baseA = Mathf.Clamp01(-baseD * 140f + 0.5f);
+
+                        if (glassA > 0.01f)
+                        {
+                            float centerGlow = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(nx, ny - 0.09f), Vector2.zero) / 0.23f);
+                            Color bCol = Color.Lerp(new Color(1f, 0.78f, 0.12f, 1f), new Color(1f, 0.98f, 0.75f, 1f), centerGlow * 0.85f);
+                            bCol.a = glassA;
+                            col = bCol;
+                        }
+                        if (baseA > 0.01f)
+                        {
+                            col = BlendOver(col, new Color(0.35f, 0.40f, 0.54f, baseA));
+                        }
+                    }
+
+                    tex.SetPixel(x, y, col);
+                }
+            }
+
+            tex.Apply();
+            var sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+            BoosterIconCache[type] = sp;
+            return sp;
         }
 
         public static Sprite GetCoinSprite()

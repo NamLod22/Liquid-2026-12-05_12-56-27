@@ -113,7 +113,7 @@ namespace LiquidSort.UI
             }, 30, false);
             _restartBtnObj = restartBtn.gameObject;
 
-            var menuBtn = UIHelper.CreateGlossyButton(card.transform, "MenuBtn", "MENU CHÍNH", new Vector2(200f, -245f), new Vector2(300f, 88f), () =>
+            var menuBtn = UIHelper.CreateGlossyButton(card.transform, "MenuBtn", "MAIN MENU", new Vector2(200f, -245f), new Vector2(300f, 88f), () =>
             {
                 UIManager.Instance?.CloseSettings(resumeGameplay: false);
                 GameManager.Instance?.ShowMainMenu();

@@ -145,16 +145,16 @@ namespace LiquidSort.Gameplay
             float camHalfH = cam != null ? cam.orthographicSize : 5f;
             float camHalfW = cam != null ? camHalfH * cam.aspect : 2.81f;
 
-            float usableW = camHalfW * 1.82f;
-            float usableH = camHalfH * 1.05f;
+            float usableW = camHalfW * 1.80f;
+            float usableH = camHalfH * 0.88f;
 
-            float spacingX = Mathf.Min(1.95f, usableW / Mathf.Max(1f, maxCols));
+            float spacingX = Mathf.Min(1.90f, usableW / Mathf.Max(1f, maxCols));
             float scaleByW = (spacingX * 0.80f) / 2.0f;
             float scaleByH = usableH / (rows * 3.15f);
-            float scale = Mathf.Clamp(Mathf.Min(scaleByW, scaleByH), 0.38f, 0.85f);
+            float scale = Mathf.Clamp(Mathf.Min(scaleByW, scaleByH), 0.36f, 0.74f);
 
-            float rowSpacingY = 3.15f * scale + 0.16f;
-            float centerYOffset = 0.25f;
+            float rowSpacingY = 3.10f * scale + 0.14f;
+            float centerYOffset = 0.82f;
 
             int idx = 0;
             for (int r = 0; r < rows; r++)

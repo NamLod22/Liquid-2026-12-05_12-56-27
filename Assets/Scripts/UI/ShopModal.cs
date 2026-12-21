@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using LiquidSort.Core;
 using LiquidSort.Data;
+using LiquidSort.Visuals;
 
 namespace LiquidSort.UI
 {
@@ -43,13 +44,21 @@ namespace LiquidSort.UI
                 var row = UIHelper.CreateRoundedBox(card.transform, $"Row_{info.Type}", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                     new Vector2(0f, y), new Vector2(820f, 215f), UIHelper.Hex("#1A204C"), UIHelper.Hex("#121536"), UIHelper.DarkCardBorder, 24, false);
 
-                var nameRt = UIHelper.CreateRect(row.transform, "Name", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(280f, -45f), new Vector2(490f, 52f));
-                UIHelper.CreateText(nameRt, "Txt", info.DisplayName, 32, UIHelper.AmberTop, TextAnchor.MiddleLeft, FontStyle.Bold, true);
+                var iconBox = UIHelper.CreateRoundedBox(row.transform, "IconBg", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(85f, 0f), new Vector2(124f, 124f), UIHelper.AmberTop, UIHelper.AmberBottom, UIHelper.AmberBorder, 22, true);
+                var iconRt = UIHelper.CreateRect(iconBox.transform, "Icon", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86f, 86f));
+                var iconImg = iconRt.gameObject.AddComponent<Image>();
+                iconImg.sprite = ProceduralSpriteFactory.GetBoosterIconSprite(info.Type);
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
 
-                var descRt = UIHelper.CreateRect(row.transform, "Desc", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(280f, -8f), new Vector2(490f, 92f));
-                UIHelper.CreateText(descRt, "Txt", info.Description, 22, new Color(0.82f, 0.86f, 0.96f), TextAnchor.MiddleLeft, FontStyle.Normal);
+                var nameRt = UIHelper.CreateRect(row.transform, "Name", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(365f, -45f), new Vector2(400f, 52f));
+                UIHelper.CreateText(nameRt, "Txt", info.DisplayName, 30, UIHelper.AmberTop, TextAnchor.MiddleLeft, FontStyle.Bold, true);
 
-                var ownedRt = UIHelper.CreateRect(row.transform, "Owned", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(280f, 34f), new Vector2(490f, 38f));
+                var descRt = UIHelper.CreateRect(row.transform, "Desc", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(365f, -8f), new Vector2(400f, 92f));
+                UIHelper.CreateText(descRt, "Txt", info.Description, 21, new Color(0.82f, 0.86f, 0.96f), TextAnchor.MiddleLeft, FontStyle.Normal);
+
+                var ownedRt = UIHelper.CreateRect(row.transform, "Owned", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(365f, 34f), new Vector2(400f, 38f));
                 var ownedTxt = UIHelper.CreateText(ownedRt, "Txt", "Đang có: 1", 22, UIHelper.CyanAccent, TextAnchor.MiddleLeft, FontStyle.Bold, true);
 
                 BoosterType captured = info.Type;

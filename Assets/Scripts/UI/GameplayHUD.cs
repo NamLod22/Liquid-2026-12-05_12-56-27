@@ -64,7 +64,7 @@ namespace LiquidSort.UI
             var spotGo = new GameObject("Spotlight", typeof(RectTransform));
             spotGo.transform.SetParent(_blackoutRoot.transform, false);
             _blackoutSpotlightRt = spotGo.GetComponent<RectTransform>();
-            _blackoutSpotlightRt.sizeDelta = new Vector2(4400f, 4400f);
+            _blackoutSpotlightRt.sizeDelta = new Vector2(5400f, 5400f);
             var spotImg = spotGo.AddComponent<Image>();
             spotImg.sprite = ProceduralSpriteFactory.GetSpotlightOverlaySprite();
             spotImg.raycastTarget = false;
@@ -89,15 +89,15 @@ namespace LiquidSort.UI
             _eventBannerText = UIHelper.CreateText(_eventBannerBg.transform, "Txt", "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
             _eventBannerGo.SetActive(false);
 
-            // BOTTOM AREA: 3 Boosters ABOVE gray/white timer bar; Score BELOW timer bar
+            // BOTTOM AREA: 3 Boosters (with cartoon icons) ABOVE gray/white timer bar; Score BELOW timer bar
             BoosterInfo[] boosters = BoosterInfo.All;
-            float spacing = 290f;
+            float spacing = 270f;
             float startX = -spacing;
             for (int i = 0; i < boosters.Length; i++)
             {
                 BoosterInfo info = boosters[i];
                 var bImg = UIHelper.CreateRoundedBox(transform, $"Booster_{info.Type}", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(startX + i * spacing, 290f), new Vector2(250f, 125f),
+                    new Vector2(startX + i * spacing, 225f), new Vector2(235f, 138f),
                     UIHelper.AmberTop, UIHelper.AmberBottom, UIHelper.AmberBorder, 24, true);
 
                 var btn = bImg.gameObject.AddComponent<Button>();
@@ -108,18 +108,28 @@ namespace LiquidSort.UI
                     GameManager.Instance?.TryUseOrBuyBooster(captured);
                 });
 
-                var lblRt = UIHelper.CreateRect(bImg.transform, "Lbl", new Vector2(0.5f, 0.64f), new Vector2(0.5f, 0.64f), Vector2.zero, new Vector2(230f, 54f));
-                UIHelper.CreateText(lblRt, "Txt", info.ShortLabel, 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+                // Booster cartoon icon
+                var iconRt = UIHelper.CreateRect(bImg.transform, "Icon", new Vector2(0.5f, 0.62f), new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(74f, 74f));
+                var iconImg = iconRt.gameObject.AddComponent<Image>();
+                iconImg.sprite = ProceduralSpriteFactory.GetBoosterIconSprite(info.Type);
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
 
-                var badgeRt = UIHelper.CreateRect(bImg.transform, "Badge", new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), Vector2.zero, new Vector2(210f, 40f));
-                var badgeTxt = UIHelper.CreateText(badgeRt, "Txt", "x1", 24, new Color(0.12f, 0.08f, 0.02f), TextAnchor.MiddleCenter, FontStyle.Bold, false);
+                // Short label below icon
+                var lblRt = UIHelper.CreateRect(bImg.transform, "Lbl", new Vector2(0.5f, 0.18f), new Vector2(0.5f, 0.18f), Vector2.zero, new Vector2(215f, 36f));
+                UIHelper.CreateText(lblRt, "Txt", info.ShortLabel, 22, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+
+                // Count / Cost badge at top-right corner
+                var badgeBg = UIHelper.CreateRoundedBox(bImg.transform, "BadgeBg", new Vector2(1f, 1f), new Vector2(1f, 1f),
+                    new Vector2(-12f, -12f), new Vector2(88f, 36f), UIHelper.GreenTop, UIHelper.GreenBottom, UIHelper.GreenBorder, 12, true);
+                var badgeTxt = UIHelper.CreateText(badgeBg.transform, "Txt", "x1", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
 
                 _boosterButtons.Add((info.Type, badgeTxt, bImg));
             }
 
             // Gray/White draining Timer Bar (no numeric timer text!)
             var barBg = UIHelper.CreateRoundedBox(transform, "TimerBarBg", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 165f), new Vector2(820f, 22f),
+                new Vector2(0f, 118f), new Vector2(820f, 20f),
                 new Color(0.35f, 0.37f, 0.48f, 0.65f), new Color(0.35f, 0.37f, 0.48f, 0.65f), Color.clear, 10, false);
 
             var fillGo = new GameObject("Fill", typeof(RectTransform));
@@ -135,8 +145,8 @@ namespace LiquidSort.UI
             _timerFillImg.raycastTarget = false;
 
             // Live Score BELOW the gray/white bar
-            var scoreRt = UIHelper.CreateRect(transform, "LiveScore", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 92f), new Vector2(520f, 64f));
-            _liveScoreText = UIHelper.CreateText(scoreRt, "Txt", "Điểm: 100", 38, UIHelper.GreenTop, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+            var scoreRt = UIHelper.CreateRect(transform, "LiveScore", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 58f), new Vector2(520f, 56f));
+            _liveScoreText = UIHelper.CreateText(scoreRt, "Txt", "Điểm: 100", 36, UIHelper.GreenTop, TextAnchor.MiddleCenter, FontStyle.Bold, true);
 
             RefreshGoldAndBoosters();
         }
@@ -207,12 +217,12 @@ namespace LiquidSort.UI
                 BoosterInfo info = BoosterInfo.GetInfo(item.type);
                 if (count > 0)
                 {
-                    item.badgeText.text = $"Có: {count}";
+                    item.badgeText.text = $"x{count}";
                     item.bg.color = Color.white;
                 }
                 else
                 {
-                    item.badgeText.text = $"{info.CostGold} Gold";
+                    item.badgeText.text = $"{info.CostGold}G";
                     item.bg.color = SaveSystem.Gold >= info.CostGold ? new Color(1f, 0.94f, 0.8f) : new Color(0.55f, 0.55f, 0.62f, 0.85f);
                 }
             }
