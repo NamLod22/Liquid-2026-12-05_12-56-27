@@ -50,8 +50,7 @@ namespace LiquidSort.UI
                 TubeStyleInfo[] styles = TubeStyleInfo.All;
                 TubeStyleType chosen = styles[_currentIndex].Type;
                 GameManager.Instance?.SelectTubeStyle(chosen);
-                int lvl = SaveSystem.HighestUnlockedLevel;
-                GameManager.Instance?.StartLevel(lvl);
+                GameManager.Instance?.StartLevel(1);
             }, 44, true);
             var selRt = selBtn.GetComponent<RectTransform>();
             selRt.anchorMin = new Vector2(0.5f, 0.17f);

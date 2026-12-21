@@ -98,7 +98,7 @@ namespace LiquidSort.UI
             if (_playSubText != null)
             {
                 int unlocked = SaveSystem.HighestUnlockedLevel;
-                _playSubText.text = $"Màn hiện tại: LVL {unlocked}";
+                _playSubText.text = $"Đã mở khóa tới: LVL {unlocked}";
             }
         }
     }
