@@ -20,6 +20,28 @@ namespace LiquidSort.Core
         private const string KeyGold = "LiquidSort_Gold";
         private const string KeyBoosterPrefix = "LiquidSort_Booster_";
         private const string KeyEventGuidePrefix = "LiquidSort_EvtGuide_";
+        private const string KeyCurrentRunLevel = "LiquidSort_CurrentRunLevel";
+        private const string KeyCurrentRunScore = "LiquidSort_CurrentRunScore";
+
+        public static int CurrentRunLevel
+        {
+            get => Mathf.Max(1, PlayerPrefs.GetInt(KeyCurrentRunLevel, 1));
+            set
+            {
+                PlayerPrefs.SetInt(KeyCurrentRunLevel, Mathf.Max(1, value));
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static int CurrentRunScore
+        {
+            get => Mathf.Max(0, PlayerPrefs.GetInt(KeyCurrentRunScore, 0));
+            set
+            {
+                PlayerPrefs.SetInt(KeyCurrentRunScore, Mathf.Max(0, value));
+                PlayerPrefs.Save();
+            }
+        }
 
         public static int Gold
         {

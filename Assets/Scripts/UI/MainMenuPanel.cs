@@ -97,8 +97,11 @@ namespace LiquidSort.UI
             if (_goldText != null) _goldText.text = SaveSystem.Gold.ToString();
             if (_playSubText != null)
             {
+                int runLvl = SaveSystem.CurrentRunLevel;
                 int unlocked = SaveSystem.HighestUnlockedLevel;
-                _playSubText.text = $"Đã mở khóa tới: LVL {unlocked}";
+                _playSubText.text = runLvl > 1
+                    ? $"Tiếp tục: LVL {runLvl}  •  Mở khóa: LVL {unlocked}"
+                    : $"Bắt đầu: LVL 1  •  Mở khóa: LVL {unlocked}";
             }
         }
     }

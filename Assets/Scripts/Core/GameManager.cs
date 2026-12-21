@@ -48,7 +48,8 @@ namespace LiquidSort.Core
             }
             Instance = this;
             SelectedTubeStyle = SaveSystem.SelectedTubeStyle;
-            CurrentLevelNumber = SaveSystem.HighestUnlockedLevel;
+            CurrentLevelNumber = SaveSystem.CurrentRunLevel;
+            TotalSessionScore = SaveSystem.CurrentRunScore;
         }
 
         private void Update()
@@ -94,7 +95,9 @@ namespace LiquidSort.Core
             if (CurrentLevelNumber == 1)
             {
                 TotalSessionScore = 0;
+                SaveSystem.CurrentRunScore = 0;
             }
+            SaveSystem.CurrentRunLevel = CurrentLevelNumber;
 
             FreezeRemainingSeconds = 0f;
             TimeSpeedMultiplier = 1f;
@@ -164,6 +167,8 @@ namespace LiquidSort.Core
         public void RestartFromBeginning()
         {
             TotalSessionScore = 0;
+            SaveSystem.CurrentRunScore = 0;
+            SaveSystem.CurrentRunLevel = 1;
             StartLevel(1);
         }
 
@@ -295,6 +300,8 @@ namespace LiquidSort.Core
             AddGold(goldEarned);
 
             TotalSessionScore += score;
+            SaveSystem.CurrentRunScore = TotalSessionScore;
+            SaveSystem.CurrentRunLevel = CurrentLevelNumber + 1;
             if (TotalSessionScore > SaveSystem.BestTotalScore)
             {
                 SaveSystem.BestTotalScore = TotalSessionScore;
@@ -322,6 +329,10 @@ namespace LiquidSort.Core
 
             LastGameOverReason = reason;
             LastGameOverScore = finalScore;
+
+            // Reset saved run checkpoint back to LVL 1 when player loses
+            SaveSystem.CurrentRunLevel = 1;
+            SaveSystem.CurrentRunScore = 0;
 
             AudioManager.Instance?.PlayGameOver();
             OnGameOver?.Invoke(CurrentLevelNumber, finalScore, SaveSystem.BestTotalScore, reason);
