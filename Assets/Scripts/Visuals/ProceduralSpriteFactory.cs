@@ -29,6 +29,22 @@ namespace LiquidSort.Visuals
         private static Sprite _arrowLeftSprite;
         private static Sprite _arrowRightSprite;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCache()
+        {
+            TubeCache.Clear();
+            PanelCache.Clear();
+            BoosterIconCache.Clear();
+            _whiteSprite = null;
+            _circleSprite = null;
+            _gearSprite = null;
+            _labBgSprite = null;
+            _spotlightSprite = null;
+            _coinSprite = null;
+            _arrowLeftSprite = null;
+            _arrowRightSprite = null;
+        }
+
         public static Sprite GetWhiteSprite()
         {
             if (_whiteSprite != null) return _whiteSprite;
@@ -66,7 +82,7 @@ namespace LiquidSort.Visuals
 
         public static TubeVisualSet GetTubeVisuals(TubeStyleType style)
         {
-            if (TubeCache.TryGetValue(style, out TubeVisualSet cached))
+            if (TubeCache.TryGetValue(style, out TubeVisualSet cached) && cached.FrontGlass != null && cached.Mask != null)
             {
                 return cached;
             }
@@ -301,7 +317,7 @@ namespace LiquidSort.Visuals
             bool glossyHighlight)
         {
             string key = $"{width}x{height}_{radius}_{ColorUtility.ToHtmlStringRGBA(topColor)}_{ColorUtility.ToHtmlStringRGBA(bottomColor)}_{ColorUtility.ToHtmlStringRGBA(borderColor)}_{glossyHighlight}";
-            if (PanelCache.TryGetValue(key, out Sprite cached)) return cached;
+            if (PanelCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
 
             var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
             tex.filterMode = FilterMode.Bilinear;
@@ -510,7 +526,7 @@ namespace LiquidSort.Visuals
 
         public static Sprite GetBoosterIconSprite(BoosterType type)
         {
-            if (BoosterIconCache.TryGetValue(type, out Sprite cached)) return cached;
+            if (BoosterIconCache.TryGetValue(type, out Sprite cached) && cached != null) return cached;
 
             const int size = 128;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);

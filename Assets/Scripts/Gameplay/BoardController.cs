@@ -16,6 +16,9 @@ namespace LiquidSort.Gameplay
     {
         public static BoardController Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic() => Instance = null;
+
         private readonly List<TubeView> _tubes = new List<TubeView>();
         private readonly Stack<MoveRecord> _undoStack = new Stack<MoveRecord>();
 
@@ -68,6 +71,7 @@ namespace LiquidSort.Gameplay
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             if (_subscribed && GameManager.Instance != null)
             {
                 GameManager.Instance.OnLevelStarted -= HandleLevelStarted;

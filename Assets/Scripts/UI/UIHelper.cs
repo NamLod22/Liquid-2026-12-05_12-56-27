@@ -12,6 +12,12 @@ namespace LiquidSort.UI
     {
         private static Font _defaultFont;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCache()
+        {
+            _defaultFont = null;
+        }
+
         public static Font DefaultFont
         {
             get

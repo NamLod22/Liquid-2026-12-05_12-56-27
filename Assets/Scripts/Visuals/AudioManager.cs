@@ -10,6 +10,14 @@ namespace LiquidSort.Visuals
     {
         public static AudioManager Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic() => Instance = null;
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         private AudioSource _sfxSource;
         private AudioSource _musicSource;
 

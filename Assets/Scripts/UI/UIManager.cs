@@ -13,6 +13,9 @@ namespace LiquidSort.UI
     {
         public static UIManager Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic() => Instance = null;
+
         private Canvas _canvas;
         private MainMenuPanel _mainMenu;
         private TubeSelectPanel _tubeSelect;
@@ -61,6 +64,7 @@ namespace LiquidSort.UI
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnStateChanged -= HandleStateChanged;

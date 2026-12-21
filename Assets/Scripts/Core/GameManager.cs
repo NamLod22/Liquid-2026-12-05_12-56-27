@@ -13,6 +13,14 @@ namespace LiquidSort.Core
     {
         public static GameManager Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic() => Instance = null;
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         public GameState CurrentState { get; private set; } = GameState.MainMenu;
         public int CurrentLevelNumber { get; private set; } = 1;
         public LevelConfig CurrentLevelConfig { get; private set; }

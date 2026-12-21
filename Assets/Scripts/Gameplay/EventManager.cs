@@ -16,6 +16,9 @@ namespace LiquidSort.Gameplay
     {
         public static EventManager Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic() => Instance = null;
+
         public LevelEventType CurrentEvent { get; private set; } = LevelEventType.None;
         public bool IsWarning { get; private set; }
         public bool IsGoldenCatalystActive => CurrentEvent == LevelEventType.GoldenCatalyst && !IsWarning;
@@ -50,6 +53,7 @@ namespace LiquidSort.Gameplay
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnLevelStarted -= HandleLevelStarted;
