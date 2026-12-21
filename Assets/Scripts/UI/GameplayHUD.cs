@@ -1,0 +1,244 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using LiquidSort.Core;
+using LiquidSort.Data;
+using LiquidSort.Visuals;
+
+namespace LiquidSort.UI
+{
+    /// <summary>
+    /// Portrait 1080x1920 Gameplay HUD:
+    /// Top: Settings (left) | LVL X (center) | Gold (right).
+    /// Bottom: 3 Boosters above draining gray/white timer bar, Live Score below bar.
+    /// Includes Blackout spotlight overlay and event banner/tint.
+    /// </summary>
+    public class GameplayHUD : MonoBehaviour
+    {
+        private Text _levelText;
+        private Text _goldText;
+        private Text _liveScoreText;
+        private RectTransform _timerFillRt;
+        private Image _timerFillImg;
+
+        private GameObject _eventBannerGo;
+        private Text _eventBannerText;
+        private Image _eventBannerBg;
+
+        private Image _screenTintOverlay;
+        private RectTransform _blackoutSpotlightRt;
+        private GameObject _blackoutRoot;
+
+        private readonly List<(BoosterType type, Text badgeText, Image bg)> _boosterButtons = new List<(BoosterType, Text, Image)>();
+
+        public void Build(Transform canvasRoot)
+        {
+            var rt = gameObject.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            // Event Screen Tint Overlay (non-blocking)
+            var tintGo = new GameObject("ScreenTintOverlay", typeof(RectTransform));
+            tintGo.transform.SetParent(transform, false);
+            var tintRt = tintGo.GetComponent<RectTransform>();
+            tintRt.anchorMin = Vector2.zero;
+            tintRt.anchorMax = Vector2.one;
+            tintRt.offsetMin = Vector2.zero;
+            tintRt.offsetMax = Vector2.zero;
+            _screenTintOverlay = tintGo.AddComponent<Image>();
+            _screenTintOverlay.raycastTarget = false;
+            _screenTintOverlay.gameObject.SetActive(false);
+
+            // Blackout Spotlight Overlay (non-blocking, follows pointer)
+            _blackoutRoot = new GameObject("BlackoutOverlay", typeof(RectTransform));
+            _blackoutRoot.transform.SetParent(transform, false);
+            var boRt = _blackoutRoot.GetComponent<RectTransform>();
+            boRt.anchorMin = Vector2.zero;
+            boRt.anchorMax = Vector2.one;
+            boRt.offsetMin = Vector2.zero;
+            boRt.offsetMax = Vector2.zero;
+
+            var spotGo = new GameObject("Spotlight", typeof(RectTransform));
+            spotGo.transform.SetParent(_blackoutRoot.transform, false);
+            _blackoutSpotlightRt = spotGo.GetComponent<RectTransform>();
+            _blackoutSpotlightRt.sizeDelta = new Vector2(4400f, 4400f);
+            var spotImg = spotGo.AddComponent<Image>();
+            spotImg.sprite = ProceduralSpriteFactory.GetSpotlightOverlaySprite();
+            spotImg.raycastTarget = false;
+            _blackoutRoot.SetActive(false);
+
+            // TOP BAR: Settings (left) | LVL X (center) | Gold (right)
+            UIHelper.CreateGearButton(transform, new Vector2(0f, 1f), new Vector2(84f, -86f), () =>
+            {
+                UIManager.Instance?.OpenSettings();
+            });
+
+            var lvlRt = UIHelper.CreateRect(transform, "LevelLabel", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -86f), new Vector2(360f, 90f));
+            _levelText = UIHelper.CreateText(lvlRt, "Txt", "LVL 1", 62, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+
+            var (_, goldTxt) = UIHelper.CreateGoldPill(transform, new Vector2(1f, 1f), new Vector2(-132f, -86f));
+            _goldText = goldTxt;
+
+            // Event Banner below top bar
+            _eventBannerBg = UIHelper.CreateRoundedBox(transform, "EventBanner", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -195f), new Vector2(780f, 70f), UIHelper.DarkCardTop, UIHelper.DarkCardBottom, UIHelper.CyanAccent, 20, false);
+            _eventBannerGo = _eventBannerBg.gameObject;
+            _eventBannerText = UIHelper.CreateText(_eventBannerBg.transform, "Txt", "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+            _eventBannerGo.SetActive(false);
+
+            // BOTTOM AREA: 3 Boosters ABOVE gray/white timer bar; Score BELOW timer bar
+            BoosterInfo[] boosters = BoosterInfo.All;
+            float spacing = 290f;
+            float startX = -spacing;
+            for (int i = 0; i < boosters.Length; i++)
+            {
+                BoosterInfo info = boosters[i];
+                var bImg = UIHelper.CreateRoundedBox(transform, $"Booster_{info.Type}", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(startX + i * spacing, 290f), new Vector2(250f, 125f),
+                    UIHelper.AmberTop, UIHelper.AmberBottom, UIHelper.AmberBorder, 24, true);
+
+                var btn = bImg.gameObject.AddComponent<Button>();
+                btn.targetGraphic = bImg;
+                BoosterType captured = info.Type;
+                btn.onClick.AddListener(() =>
+                {
+                    GameManager.Instance?.TryUseOrBuyBooster(captured);
+                });
+
+                var lblRt = UIHelper.CreateRect(bImg.transform, "Lbl", new Vector2(0.5f, 0.64f), new Vector2(0.5f, 0.64f), Vector2.zero, new Vector2(230f, 54f));
+                UIHelper.CreateText(lblRt, "Txt", info.ShortLabel, 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+
+                var badgeRt = UIHelper.CreateRect(bImg.transform, "Badge", new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), Vector2.zero, new Vector2(210f, 40f));
+                var badgeTxt = UIHelper.CreateText(badgeRt, "Txt", "x1", 24, new Color(0.12f, 0.08f, 0.02f), TextAnchor.MiddleCenter, FontStyle.Bold, false);
+
+                _boosterButtons.Add((info.Type, badgeTxt, bImg));
+            }
+
+            // Gray/White draining Timer Bar (no numeric timer text!)
+            var barBg = UIHelper.CreateRoundedBox(transform, "TimerBarBg", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 165f), new Vector2(820f, 22f),
+                new Color(0.35f, 0.37f, 0.48f, 0.65f), new Color(0.35f, 0.37f, 0.48f, 0.65f), Color.clear, 10, false);
+
+            var fillGo = new GameObject("Fill", typeof(RectTransform));
+            fillGo.transform.SetParent(barBg.transform, false);
+            _timerFillRt = fillGo.GetComponent<RectTransform>();
+            _timerFillRt.anchorMin = Vector2.zero;
+            _timerFillRt.anchorMax = Vector2.one;
+            _timerFillRt.offsetMin = Vector2.zero;
+            _timerFillRt.offsetMax = Vector2.zero;
+            _timerFillImg = fillGo.AddComponent<Image>();
+            _timerFillImg.sprite = ProceduralSpriteFactory.GetWhiteSprite();
+            _timerFillImg.color = Color.white;
+            _timerFillImg.raycastTarget = false;
+
+            // Live Score BELOW the gray/white bar
+            var scoreRt = UIHelper.CreateRect(transform, "LiveScore", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 92f), new Vector2(520f, 64f));
+            _liveScoreText = UIHelper.CreateText(scoreRt, "Txt", "Điểm: 100", 38, UIHelper.GreenTop, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+
+            RefreshGoldAndBoosters();
+        }
+
+        private void Update()
+        {
+            if (_blackoutRoot != null && _blackoutRoot.activeSelf && _blackoutSpotlightRt != null)
+            {
+                Vector2 screenPos = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                if (Pointer.current != null)
+                {
+                    screenPos = Pointer.current.position.ReadValue();
+                }
+                else if (Input.mousePresent)
+                {
+                    screenPos = Input.mousePosition;
+                }
+                _blackoutSpotlightRt.position = screenPos;
+            }
+        }
+
+        public void SetLevel(LevelConfig config)
+        {
+            if (_levelText != null && config != null)
+            {
+                _levelText.text = $"LVL {config.LevelNumber}";
+            }
+            UpdateTimer(0f, config);
+            RefreshGoldAndBoosters();
+        }
+
+        public void UpdateTimer(float elapsedSeconds, LevelConfig config)
+        {
+            float maxTime = config != null ? config.MaxSlowSeconds : 60f;
+            float remainingRatio = Mathf.Clamp01(1f - (elapsedSeconds / Mathf.Max(1f, maxTime)));
+
+            if (_timerFillRt != null)
+            {
+                _timerFillRt.anchorMax = new Vector2(remainingRatio, 1f);
+            }
+            if (_timerFillImg != null)
+            {
+                bool frozen = GameManager.Instance != null && GameManager.Instance.IsTimeFrozen;
+                if (frozen) _timerFillImg.color = UIHelper.CyanAccent;
+                else if (remainingRatio <= 0.22f) _timerFillImg.color = UIHelper.Hex("#FF4D5A");
+                else _timerFillImg.color = Color.white;
+            }
+
+            int estScore = ScoreCalculator.CalculateScore(elapsedSeconds, config);
+            if (_liveScoreText != null)
+            {
+                _liveScoreText.text = $"Điểm: {estScore}";
+                _liveScoreText.color = ScoreCalculator.GetRankColor(estScore);
+            }
+        }
+
+        public void RefreshGoldAndBoosters()
+        {
+            if (_goldText != null)
+            {
+                _goldText.text = SaveSystem.Gold.ToString();
+            }
+
+            for (int i = 0; i < _boosterButtons.Count; i++)
+            {
+                var item = _boosterButtons[i];
+                int count = SaveSystem.GetBoosterCount(item.type);
+                BoosterInfo info = BoosterInfo.GetInfo(item.type);
+                if (count > 0)
+                {
+                    item.badgeText.text = $"Có: {count}";
+                    item.bg.color = Color.white;
+                }
+                else
+                {
+                    item.badgeText.text = $"{info.CostGold} Gold";
+                    item.bg.color = SaveSystem.Gold >= info.CostGold ? new Color(1f, 0.94f, 0.8f) : new Color(0.55f, 0.55f, 0.62f, 0.85f);
+                }
+            }
+        }
+
+        public void SetEventBanner(string text, Color accent, bool visible)
+        {
+            if (_eventBannerGo == null) return;
+            _eventBannerGo.SetActive(visible);
+            if (visible && _eventBannerText != null)
+            {
+                _eventBannerText.text = text;
+                _eventBannerText.color = accent;
+            }
+        }
+
+        public void SetBlackout(bool active)
+        {
+            if (_blackoutRoot != null) _blackoutRoot.SetActive(active);
+        }
+
+        public void SetScreenTint(Color col, bool visible)
+        {
+            if (_screenTintOverlay == null) return;
+            _screenTintOverlay.gameObject.SetActive(visible);
+            if (visible) _screenTintOverlay.color = col;
+        }
+    }
+}
