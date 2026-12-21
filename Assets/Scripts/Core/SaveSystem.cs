@@ -60,6 +60,19 @@ namespace LiquidSort.Core
             PlayerPrefs.Save();
         }
 
+        public static int GetSeenEventGuideCount()
+        {
+            int count = 0;
+            for (int i = 0; i < LevelEventInfo.All.Length; i++)
+            {
+                if (HasSeenEventGuide(LevelEventInfo.All[i].Type))
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         public static int BestTotalScore
         {
             get => PlayerPrefs.GetInt(KeyBestTotalScore, 0);

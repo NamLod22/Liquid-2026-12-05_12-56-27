@@ -7,15 +7,14 @@ namespace LiquidSort.UI
 {
     /// <summary>
     /// Event Guide modal styled after reference Image 9:
-    /// Dark rounded panel with bright green border, overlapping chunky cartoon header,
-    /// outlined bullet lines, and overlapping MENU / PLAY buttons at the bottom corners.
+    /// Shows when encountering any of the 5 events for the first time (stops once all 5 are seen),
+    /// clearly explaining its gameplay effect with overlapping cartoon header and MENU/PLAY buttons.
     /// </summary>
     public class EventGuideModal : MonoBehaviour
     {
         private Text _titleText;
         private Text _eventNameText;
         private readonly Text[] _bulletTexts = new Text[3];
-        private Image _badgeIcon;
 
         public void Build(Transform canvasRoot)
         {
@@ -26,48 +25,59 @@ namespace LiquidSort.UI
             rt.offsetMax = Vector2.zero;
 
             var dim = gameObject.AddComponent<Image>();
-            dim.color = new Color(0.02f, 0.02f, 0.08f, 0.85f);
+            dim.color = new Color(0.02f, 0.02f, 0.08f, 0.86f);
 
-            // Main dark card with bright green border (Image 9 style)
+            // Responsive dark card with bright green border (Image 9 style)
             var card = UIHelper.CreateRoundedBox(transform, "GuideCard", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(920f, 820f),
+                Vector2.zero, new Vector2(880f, 760f),
                 UIHelper.Hex("#1A1F40"), UIHelper.Hex("#10132B"), UIHelper.GreenTop, 32, false);
 
             // Overlapping top-left chunky cartoon title
-            var titleRt = UIHelper.CreateRect(card.transform, "Header", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(280f, 8f), new Vector2(560f, 100f));
-            _titleText = UIHelper.CreateText(titleRt, "Txt", "HƯỚNG DẪN", 62, UIHelper.GreenTop, TextAnchor.MiddleLeft, FontStyle.Bold, true);
+            var titleRt = UIHelper.CreateRect(card.transform, "Header", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(310f, 12f), new Vector2(620f, 96f));
+            _titleText = UIHelper.CreateText(titleRt, "Txt", "SỰ KIỆN MỚI (1/5)", 52, UIHelper.GreenTop, TextAnchor.MiddleLeft, FontStyle.Bold, true);
 
-            // Event subtitle + accent badge
+            // Event subtitle badge
             var badgeBg = UIHelper.CreateRoundedBox(card.transform, "EventBadge", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -120f), new Vector2(780f, 86f), UIHelper.DarkCardTop, UIHelper.DarkCardBottom, UIHelper.CyanAccent, 22, false);
-            _badgeIcon = badgeBg;
-            _eventNameText = UIHelper.CreateText(badgeBg.transform, "Txt", "MẤT ĐIỆN (BLACKOUT)", 38, UIHelper.CyanAccent, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+                new Vector2(0f, -108f), new Vector2(760f, 80f), UIHelper.DarkCardTop, UIHelper.DarkCardBottom, UIHelper.CyanAccent, 22, false);
+            _eventNameText = UIHelper.CreateText(badgeBg.transform, "Txt", "MẤT ĐIỆN (BLACKOUT)", 36, UIHelper.CyanAccent, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+
+            // Section label
+            var effectLblRt = UIHelper.CreateRect(card.transform, "EffectLabel", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -182f), new Vector2(780f, 44f));
+            UIHelper.CreateText(effectLblRt, "Txt", "TÁC ĐỘNG ĐẾN MÀN CHƠI:", 26, UIHelper.AmberTop, TextAnchor.MiddleLeft, FontStyle.Bold, true);
 
             // 3 Bold outlined cartoon bullet lines
             for (int i = 0; i < 3; i++)
             {
                 var lineRt = UIHelper.CreateRect(card.transform, $"Bullet_{i}", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(0f, 95f - i * 135f), new Vector2(820f, 115f));
-                _bulletTexts[i] = UIHelper.CreateText(lineRt, "Txt", "", 30, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, true);
+                    new Vector2(0f, 65f - i * 120f), new Vector2(780f, 108f));
+                _bulletTexts[i] = UIHelper.CreateText(lineRt, "Txt", "", 27, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, true);
             }
 
             // Overlapping MENU (bottom-left) and PLAY (bottom-right) buttons matching Image 9
-            var menuBtn = UIHelper.CreateGlossyButton(card.transform, "MenuBtn", "MENU", new Vector2(-285f, -405f), new Vector2(250f, 96f), () =>
+            UIHelper.CreateGlossyButton(card.transform, "MenuBtn", "MENU", new Vector2(-275f, -372f), new Vector2(240f, 92f), () =>
             {
                 GameManager.Instance?.ShowMainMenu();
-            }, 38, true);
+            }, 36, true);
 
-            var playBtn = UIHelper.CreateGlossyButton(card.transform, "PlayBtn", "PLAY", new Vector2(285f, -405f), new Vector2(250f, 96f), () =>
+            UIHelper.CreateGlossyButton(card.transform, "PlayBtn", "PLAY", new Vector2(275f, -372f), new Vector2(240f, 92f), () =>
             {
                 GameManager.Instance?.ConfirmEventGuideAndPlay();
-            }, 40, true);
+            }, 38, true);
         }
 
         public void Show(LevelEventType evt)
         {
             gameObject.SetActive(true);
-            LevelEventInfo info = LevelEventInfo.GetInfo(evt);
+            transform.SetAsLastSibling();
 
+            int step = Mathf.Min(LevelEventInfo.All.Length, SaveSystem.GetSeenEventGuideCount() + 1);
+            if (_titleText != null)
+            {
+                _titleText.text = $"SỰ KIỆN MỚI ({step}/{LevelEventInfo.All.Length})";
+            }
+
+            LevelEventInfo info = LevelEventInfo.GetInfo(evt);
             if (_eventNameText != null)
             {
                 _eventNameText.text = info.Title;

@@ -104,18 +104,43 @@ namespace LiquidSort.Core
             OnLevelStarted?.Invoke(CurrentLevelConfig);
             OnTimerUpdated?.Invoke(ElapsedTime);
 
-            LevelEventType intro = LevelEventInfo.GetNewlyIntroducedEvent(CurrentLevelNumber);
-            if (intro != LevelEventType.None && !SaveSystem.HasSeenEventGuide(intro))
+            LevelEventType unseenEvent = FindFirstUnseenEventForLevel(CurrentLevelNumber);
+            if (unseenEvent != LevelEventType.None)
             {
-                PendingGuideEvent = intro;
+                PendingGuideEvent = unseenEvent;
                 SetState(GameState.EventGuide);
-                OnShowEventGuide?.Invoke(intro);
+                OnShowEventGuide?.Invoke(unseenEvent);
             }
             else
             {
                 PendingGuideEvent = LevelEventType.None;
                 SetState(GameState.Playing);
             }
+        }
+
+        private LevelEventType FindFirstUnseenEventForLevel(int level)
+        {
+            // Stop showing guides once all 5 events have been encountered
+            if (SaveSystem.GetSeenEventGuideCount() >= LevelEventInfo.All.Length)
+            {
+                return LevelEventType.None;
+            }
+
+            LevelEventType intro = LevelEventInfo.GetNewlyIntroducedEvent(level);
+            if (intro != LevelEventType.None && !SaveSystem.HasSeenEventGuide(intro))
+            {
+                return intro;
+            }
+
+            var pool = LevelEventInfo.GetEventPoolForLevel(level);
+            for (int i = 0; i < pool.Count; i++)
+            {
+                if (!SaveSystem.HasSeenEventGuide(pool[i]))
+                {
+                    return pool[i];
+                }
+            }
+            return LevelEventType.None;
         }
 
         public void ConfirmEventGuideAndPlay()
