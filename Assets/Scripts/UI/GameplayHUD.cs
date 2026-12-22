@@ -27,10 +27,12 @@ namespace LiquidSort.UI
         private Image _eventBannerBg;
 
         private Image _screenTintOverlay;
+        private Image _freezeVignetteOverlay;
+        private Image _freezeTimerBarOverlay;
         private RectTransform _blackoutSpotlightRt;
         private GameObject _blackoutRoot;
 
-        private readonly List<(BoosterType type, Text badgeText, Image bg)> _boosterButtons = new List<(BoosterType, Text, Image)>();
+        private readonly List<(BoosterType type, Text badgeText, Image bg, RectTransform btnRt)> _boosterButtons = new List<(BoosterType, Text, Image, RectTransform)>();
 
         public void Build(Transform canvasRoot)
         {
@@ -51,6 +53,20 @@ namespace LiquidSort.UI
             _screenTintOverlay = tintGo.AddComponent<Image>();
             _screenTintOverlay.raycastTarget = false;
             _screenTintOverlay.gameObject.SetActive(false);
+
+            // Freeze Screen Edge Vignette Overlay (9:16 edge frost, >85% center empty)
+            var freezeVigGo = new GameObject("FreezeVignetteOverlay", typeof(RectTransform));
+            freezeVigGo.transform.SetParent(transform, false);
+            var fvRt = freezeVigGo.GetComponent<RectTransform>();
+            fvRt.anchorMin = Vector2.zero;
+            fvRt.anchorMax = Vector2.one;
+            fvRt.offsetMin = Vector2.zero;
+            fvRt.offsetMax = Vector2.zero;
+            _freezeVignetteOverlay = freezeVigGo.AddComponent<Image>();
+            _freezeVignetteOverlay.sprite = ProceduralSpriteFactory.GetFreezeVignetteSprite();
+            _freezeVignetteOverlay.color = new Color(1f, 1f, 1f, 0f);
+            _freezeVignetteOverlay.raycastTarget = false;
+            freezeVigGo.SetActive(false);
 
             // Blackout Spotlight Overlay (non-blocking, follows pointer)
             _blackoutRoot = new GameObject("BlackoutOverlay", typeof(RectTransform));
@@ -103,20 +119,24 @@ namespace LiquidSort.UI
                 var btn = bImg.gameObject.AddComponent<Button>();
                 btn.targetGraphic = bImg;
                 BoosterType captured = info.Type;
+                RectTransform btnRt = bImg.rectTransform;
                 btn.onClick.AddListener(() =>
                 {
-                    GameManager.Instance?.TryUseOrBuyBooster(captured);
+                    if (GameManager.Instance != null && GameManager.Instance.TryUseOrBuyBooster(captured))
+                    {
+                        StartCoroutine(PunchBoosterButton(btnRt));
+                    }
                 });
 
-                // Booster cartoon icon
-                var iconRt = UIHelper.CreateRect(bImg.transform, "Icon", new Vector2(0.5f, 0.62f), new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(74f, 74f));
+                // Booster 2.5D icon
+                var iconRt = UIHelper.CreateRect(bImg.transform, "Icon", new Vector2(0.5f, 0.62f), new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(88f, 88f));
                 var iconImg = iconRt.gameObject.AddComponent<Image>();
                 iconImg.sprite = ProceduralSpriteFactory.GetBoosterIconSprite(info.Type);
                 iconImg.preserveAspect = true;
                 iconImg.raycastTarget = false;
 
                 // Short label below icon
-                var lblRt = UIHelper.CreateRect(bImg.transform, "Lbl", new Vector2(0.5f, 0.18f), new Vector2(0.5f, 0.18f), Vector2.zero, new Vector2(215f, 36f));
+                var lblRt = UIHelper.CreateRect(bImg.transform, "Lbl", new Vector2(0.5f, 0.16f), new Vector2(0.5f, 0.16f), Vector2.zero, new Vector2(215f, 34f));
                 UIHelper.CreateText(lblRt, "Txt", info.ShortLabel, 22, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
 
                 // Count / Cost badge at top-right corner
@@ -124,7 +144,7 @@ namespace LiquidSort.UI
                     new Vector2(-12f, -12f), new Vector2(88f, 36f), UIHelper.GreenTop, UIHelper.GreenBottom, UIHelper.GreenBorder, 12, true);
                 var badgeTxt = UIHelper.CreateText(badgeBg.transform, "Txt", "x1", 19, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, true);
 
-                _boosterButtons.Add((info.Type, badgeTxt, bImg));
+                _boosterButtons.Add((info.Type, badgeTxt, bImg, btnRt));
             }
 
             // Gray/White draining Timer Bar (no numeric timer text!)
@@ -143,6 +163,21 @@ namespace LiquidSort.UI
             _timerFillImg.sprite = ProceduralSpriteFactory.GetWhiteSprite();
             _timerFillImg.color = Color.white;
             _timerFillImg.raycastTarget = false;
+
+            // Freeze Timer Bar v2 Overlay (9-sliced ice frame over the gray timer bar)
+            var freezeBarGo = new GameObject("FreezeTimerBarOverlay", typeof(RectTransform));
+            freezeBarGo.transform.SetParent(barBg.transform, false);
+            var fbRt = freezeBarGo.GetComponent<RectTransform>();
+            fbRt.anchorMin = Vector2.zero;
+            fbRt.anchorMax = Vector2.one;
+            fbRt.offsetMin = new Vector2(-22f, -26f);
+            fbRt.offsetMax = new Vector2(22f, 18f);
+            _freezeTimerBarOverlay = freezeBarGo.AddComponent<Image>();
+            _freezeTimerBarOverlay.sprite = ProceduralSpriteFactory.GetFreezeTimerBarSprite();
+            _freezeTimerBarOverlay.type = Image.Type.Sliced;
+            _freezeTimerBarOverlay.color = new Color(1f, 1f, 1f, 0f);
+            _freezeTimerBarOverlay.raycastTarget = false;
+            freezeBarGo.SetActive(false);
 
             // Live Score BELOW the gray/white bar
             var scoreRt = UIHelper.CreateRect(transform, "LiveScore", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 58f), new Vector2(520f, 56f));
@@ -166,6 +201,69 @@ namespace LiquidSort.UI
                 }
                 _blackoutSpotlightRt.position = screenPos;
             }
+
+            UpdateFreezeVisuals();
+        }
+
+        private void UpdateFreezeVisuals()
+        {
+            bool frozen = GameManager.Instance != null && GameManager.Instance.IsTimeFrozen;
+            float rem = GameManager.Instance != null ? GameManager.Instance.FreezeRemainingSeconds : 0f;
+
+            float targetVigAlpha = 0f;
+            float targetBarAlpha = 0f;
+            if (frozen)
+            {
+                if (rem <= 3f)
+                {
+                    // Warning blink in the last 3 seconds
+                    float blink = 0.5f + 0.5f * Mathf.Sin(Time.time * 16f);
+                    targetVigAlpha = Mathf.Lerp(0.30f, 0.85f, blink);
+                    targetBarAlpha = Mathf.Lerp(0.45f, 1.0f, blink);
+                }
+                else
+                {
+                    // Gentle breathing pulse
+                    float breath = 0.5f + 0.5f * Mathf.Sin(Time.time * 3.2f);
+                    targetVigAlpha = Mathf.Lerp(0.75f, 0.90f, breath);
+                    targetBarAlpha = 1.0f;
+                }
+            }
+
+            if (_freezeVignetteOverlay != null && _freezeVignetteOverlay.sprite != null)
+            {
+                float cur = _freezeVignetteOverlay.color.a;
+                float next = Mathf.MoveTowards(cur, targetVigAlpha, Time.deltaTime * 3.5f);
+                _freezeVignetteOverlay.gameObject.SetActive(frozen || next > 0.01f);
+                Color c = _freezeVignetteOverlay.color;
+                c.a = next;
+                _freezeVignetteOverlay.color = c;
+            }
+
+            if (_freezeTimerBarOverlay != null && _freezeTimerBarOverlay.sprite != null)
+            {
+                float cur = _freezeTimerBarOverlay.color.a;
+                float next = Mathf.MoveTowards(cur, targetBarAlpha, Time.deltaTime * 5.0f);
+                _freezeTimerBarOverlay.gameObject.SetActive(frozen || next > 0.01f);
+                Color c = _freezeTimerBarOverlay.color;
+                c.a = next;
+                _freezeTimerBarOverlay.color = c;
+            }
+        }
+
+        private System.Collections.IEnumerator PunchBoosterButton(RectTransform btnRt)
+        {
+            if (btnRt == null) yield break;
+            float t = 0f;
+            float dur = 0.22f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float p = Mathf.Sin((t / dur) * Mathf.PI);
+                btnRt.localScale = Vector3.one * (1f + p * 0.15f);
+                yield return null;
+            }
+            btnRt.localScale = Vector3.one;
         }
 
         public void SetLevel(LevelConfig config)

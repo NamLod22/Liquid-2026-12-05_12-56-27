@@ -279,6 +279,46 @@ namespace LiquidSort.Gameplay
             StartCoroutine(CompleteRoutine());
         }
 
+        public void PlayGoldenHighlight(float duration)
+        {
+            StartCoroutine(GoldenHighlightRoutine(duration));
+        }
+
+        private IEnumerator GoldenHighlightRoutine(float duration)
+        {
+            Color origGlow = _selectionGlow.color;
+            Color gold = new Color(1f, 0.83f, 0.23f, 0.55f);
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.deltaTime;
+                float u = t / duration;
+                float punch = Mathf.Sin(Mathf.Min(1f, u * 2.2f) * Mathf.PI) * 0.08f;
+                transform.localScale = Vector3.one * (BaseScale * (1f + punch));
+                _selectionGlow.color = Color.Lerp(gold, new Color(gold.r, gold.g, gold.b, 0f), u * u);
+                yield return null;
+            }
+            transform.localScale = Vector3.one * BaseScale;
+            _selectionGlow.color = new Color(0.25f, 0.92f, 0.95f, 0f);
+        }
+
+        public void PlayGoldenBurst()
+        {
+            Sprite circle = ProceduralSpriteFactory.GetCircleSprite();
+            for (int i = 0; i < 6; i++)
+            {
+                var sparkGo = new GameObject("HintStar");
+                sparkGo.transform.position = transform.position + new Vector3(Random.Range(-0.45f, 0.45f) * BaseScale, 1.15f * BaseScale, 0f);
+                var sr = sparkGo.AddComponent<SpriteRenderer>();
+                sr.sprite = circle;
+                sr.color = new Color(1f, 0.88f, 0.28f, 1f);
+                sr.sortingOrder = 65;
+                float s = Random.Range(0.14f, 0.26f) * BaseScale;
+                sparkGo.transform.localScale = Vector3.one * s;
+                StartCoroutine(FloatSparkle(sparkGo.transform, sr));
+            }
+        }
+
         private IEnumerator CompleteRoutine()
         {
             // Spawn 6 celebratory sparkle dots rising from the tube rim

@@ -193,7 +193,25 @@ namespace LiquidSort.Gameplay
             _tubes.Add(tv);
 
             RelayoutTubes();
+            StartCoroutine(SlideInTubeRoutine(tv));
             return true;
+        }
+
+        private IEnumerator SlideInTubeRoutine(TubeView tv)
+        {
+            Vector3 target = tv.HomePosition;
+            Vector3 start = target + new Vector3(4.5f, 0f, 0f);
+            tv.transform.position = start;
+            float t = 0f;
+            float dur = 0.28f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.SmoothStep(0f, 1f, t / dur);
+                tv.transform.position = Vector3.Lerp(start, target, u);
+                yield return null;
+            }
+            tv.transform.position = target;
         }
 
         public bool TriggerHintMove()
@@ -244,10 +262,82 @@ namespace LiquidSort.Gameplay
                     _selectedTube.SetSelected(false);
                     _selectedTube = null;
                 }
-                StartCoroutine(PourRoutine(bestFrom, bestTo));
+                StartCoroutine(HintAutoPourRoutine(bestFrom, bestTo));
                 return true;
             }
             return false;
+        }
+
+        private IEnumerator HintAutoPourRoutine(TubeView from, TubeView to)
+        {
+            _isPouring = true;
+
+            // Beat 1 (0.0s -> 0.35s): Anticipation / Eye-guiding Golden Rim + Magic Arc
+            from.PlayGoldenHighlight(0.45f);
+            to.PlayGoldenHighlight(0.45f);
+
+            Vector3 startPos = from.GetRimWorldPos(to.HomePosition.x >= from.HomePosition.x ? 1f : -1f);
+            Vector3 endPos = to.HomePosition + new Vector3(0f, 1.3f * to.BaseScale, 0f);
+            Vector3 apex = (startPos + endPos) * 0.5f + new Vector3(0f, 1.35f, 0f);
+
+            Sprite circle = ProceduralSpriteFactory.GetCircleSprite();
+            var arcHead = new GameObject("HintArcHead");
+            var arcSr = arcHead.AddComponent<SpriteRenderer>();
+            arcSr.sprite = circle;
+            arcSr.color = new Color(1f, 0.85f, 0.25f, 1f);
+            arcSr.sortingOrder = 70;
+            arcHead.transform.localScale = Vector3.one * 0.26f;
+
+            float t = 0f;
+            float beat1Dur = 0.35f;
+            while (t < beat1Dur)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / beat1Dur);
+                // Quadratic Bezier arc
+                Vector3 p = (1f - u) * (1f - u) * startPos + 2f * (1f - u) * u * apex + u * u * endPos;
+                arcHead.transform.position = p;
+
+                if (Random.value < 0.45f)
+                {
+                    SpawnGoldenSpark(p, 0.14f);
+                }
+                yield return null;
+            }
+            Destroy(arcHead);
+
+            // Beat 2 (0.35s -> 0.95s): Auto-Pour slightly slower with golden ripple at target rim
+            yield return StartCoroutine(PourRoutine(from, to, durationScale: 1.18f, isHint: true));
+
+            // Beat 3 (0.95s -> 1.2s): Payoff golden star burst
+            to.PlayGoldenBurst();
+            AudioManager.Instance?.PlayGoldEarned();
+        }
+
+        private void SpawnGoldenSpark(Vector3 pos, float size)
+        {
+            var go = new GameObject("HintSpark");
+            go.transform.position = pos;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = ProceduralSpriteFactory.GetCircleSprite();
+            sr.color = new Color(1f, 0.88f, 0.3f, 0.9f);
+            sr.sortingOrder = 68;
+            go.transform.localScale = Vector3.one * size;
+            StartCoroutine(FadeOutAndDestroy(go, sr, 0.25f));
+        }
+
+        private IEnumerator FadeOutAndDestroy(GameObject go, SpriteRenderer sr, float dur)
+        {
+            float t = 0f;
+            Color c = sr.color;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                c.a = 1f - (t / dur);
+                sr.color = c;
+                yield return null;
+            }
+            Destroy(go);
         }
 
         public void SwapTwoRandomTubes()
@@ -394,7 +484,7 @@ namespace LiquidSort.Gameplay
             }
         }
 
-        private IEnumerator PourRoutine(TubeView from, TubeView to)
+        private IEnumerator PourRoutine(TubeView from, TubeView to, float durationScale = 1f, bool isHint = false)
         {
             _isPouring = true;
             from.SetSelected(false);
@@ -413,7 +503,7 @@ namespace LiquidSort.Gameplay
             Quaternion targetRot = Quaternion.Euler(0f, 0f, tiltAngle);
 
             // 1. Move & tilt
-            float moveDur = 0.18f;
+            float moveDur = 0.18f * durationScale;
             float t = 0f;
             while (t < moveDur)
             {
@@ -427,13 +517,15 @@ namespace LiquidSort.Gameplay
             // 2. Pour liquid stream & transfer units smoothly
             AudioManager.Instance?.PlayPour();
             _pourStream.enabled = true;
-            _pourStream.color = LiquidColorPalette.GetColor(colorId);
+            _pourStream.color = isHint
+                ? Color.Lerp(LiquidColorPalette.GetColor(colorId), new Color(1f, 0.86f, 0.3f), 0.35f)
+                : LiquidColorPalette.GetColor(colorId);
 
             // Update logical state now, but animate visual fill smoothly
             from.State.PourInto(to.State);
             _undoStack.Push(new MoveRecord(from.Index, to.Index, colorId, amount));
 
-            float pourDur = 0.28f;
+            float pourDur = 0.28f * durationScale;
             t = 0f;
             while (t < pourDur)
             {
@@ -451,6 +543,11 @@ namespace LiquidSort.Gameplay
                 float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg - 90f;
                 _pourStream.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
+                if (isHint && Random.value < 0.35f)
+                {
+                    SpawnGoldenSpark(to.HomePosition + new Vector3(Random.Range(-0.3f, 0.3f) * to.BaseScale, 1.25f * to.BaseScale, 0f), 0.12f);
+                }
+
                 from.RefreshLiquidVisuals(1f - u * 0.15f);
                 to.RefreshLiquidVisuals(u);
                 yield return null;
@@ -461,7 +558,7 @@ namespace LiquidSort.Gameplay
             to.RefreshLiquidVisuals(1f);
 
             // 3. Return to home
-            float retDur = 0.16f;
+            float retDur = 0.16f * durationScale;
             t = 0f;
             while (t < retDur)
             {

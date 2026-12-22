@@ -28,6 +28,8 @@ namespace LiquidSort.Visuals
         private static Sprite _coinSprite;
         private static Sprite _arrowLeftSprite;
         private static Sprite _arrowRightSprite;
+        private static Sprite _freezeTimerBarSprite;
+        private static Sprite _freezeVignetteSprite;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCache()
@@ -43,6 +45,8 @@ namespace LiquidSort.Visuals
             _coinSprite = null;
             _arrowLeftSprite = null;
             _arrowRightSprite = null;
+            _freezeTimerBarSprite = null;
+            _freezeVignetteSprite = null;
         }
 
         public static Sprite GetWhiteSprite()
@@ -524,9 +528,47 @@ namespace LiquidSort.Visuals
             return _spotlightSprite;
         }
 
+        public static Sprite GetFreezeTimerBarSprite()
+        {
+            if (_freezeTimerBarSprite != null) return _freezeTimerBarSprite;
+            _freezeTimerBarSprite = LoadResourceSprite("Boosters/vfx_freeze_timer_bar_v2", new Vector4(64f, 44f, 64f, 44f));
+            return _freezeTimerBarSprite;
+        }
+
+        public static Sprite GetFreezeVignetteSprite()
+        {
+            if (_freezeVignetteSprite != null) return _freezeVignetteSprite;
+            _freezeVignetteSprite = LoadResourceSprite("Boosters/vfx_freeze_screen_vignette", Vector4.zero);
+            return _freezeVignetteSprite;
+        }
+
+        private static Sprite LoadResourceSprite(string resourcePath, Vector4 border)
+        {
+            Sprite sp = Resources.Load<Sprite>(resourcePath);
+            if (sp != null) return sp;
+
+            Texture2D tex = Resources.Load<Texture2D>(resourcePath);
+            if (tex != null)
+            {
+                return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+            }
+            return null;
+        }
+
         public static Sprite GetBoosterIconSprite(BoosterType type)
         {
             if (BoosterIconCache.TryGetValue(type, out Sprite cached) && cached != null) return cached;
+
+            string resPath = type == BoosterType.ExtraTube ? "Boosters/booster_add_tube"
+                : type == BoosterType.FreezeTime ? "Boosters/booster_freeze_time"
+                : "Boosters/booster_hint";
+
+            Sprite loaded = LoadResourceSprite(resPath, Vector4.zero);
+            if (loaded != null)
+            {
+                BoosterIconCache[type] = loaded;
+                return loaded;
+            }
 
             const int size = 128;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
