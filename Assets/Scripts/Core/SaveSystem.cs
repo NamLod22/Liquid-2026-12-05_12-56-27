@@ -22,6 +22,17 @@ namespace LiquidSort.Core
         private const string KeyEventGuidePrefix = "LiquidSort_EvtGuide_";
         private const string KeyCurrentRunLevel = "LiquidSort_CurrentRunLevel";
         private const string KeyCurrentRunScore = "LiquidSort_CurrentRunScore";
+        private const string KeyAdminMode = "LiquidSort_AdminMode";
+
+        public static bool IsAdminMode
+        {
+            get => PlayerPrefs.GetInt(KeyAdminMode, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(KeyAdminMode, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
 
         public static int CurrentRunLevel
         {
@@ -93,6 +104,15 @@ namespace LiquidSort.Core
                 }
             }
             return count;
+        }
+
+        public static void ResetAllEventGuides()
+        {
+            for (int i = 0; i < LevelEventInfo.All.Length; i++)
+            {
+                PlayerPrefs.DeleteKey(KeyEventGuidePrefix + (int)LevelEventInfo.All[i].Type);
+            }
+            PlayerPrefs.Save();
         }
 
         public static int BestTotalScore

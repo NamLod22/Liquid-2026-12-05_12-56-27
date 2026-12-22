@@ -76,11 +76,12 @@ namespace LiquidSort.UI
         public void Refresh()
         {
             int unlocked = SaveSystem.HighestUnlockedLevel;
+            bool isAdmin = SaveSystem.IsAdminMode;
             for (int i = 0; i < _cells.Count; i++)
             {
                 int lvl = i + 1;
                 var cell = _cells[i];
-                bool isUnlocked = lvl <= unlocked;
+                bool isUnlocked = isAdmin || lvl <= unlocked;
                 int best = SaveSystem.GetBestScore(lvl);
                 int colors = LevelGenerator.GetColorCountForLevel(lvl);
 

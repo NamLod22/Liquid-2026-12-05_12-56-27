@@ -232,7 +232,7 @@ namespace LiquidSort.Data
                 {
                     if (from == to) continue;
                     TubeState dst = state[to];
-                    if (!src.CanPourInto(dst)) continue;
+                    if (!src.CanProductivelyPourInto(dst)) continue;
 
                     if (dst.IsEmpty)
                     {

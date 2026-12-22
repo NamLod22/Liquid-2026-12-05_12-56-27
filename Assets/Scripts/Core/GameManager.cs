@@ -36,6 +36,8 @@ namespace LiquidSort.Core
         public LevelEventType PendingGuideEvent { get; private set; } = LevelEventType.None;
 
         public int Gold => SaveSystem.Gold;
+        public const string AdminSecretCode = "220307";
+        public bool IsAdminMode => SaveSystem.IsAdminMode;
 
         public event Action<GameState> OnStateChanged;
         public event Action<LevelConfig> OnLevelStarted;
@@ -244,9 +246,42 @@ namespace LiquidSort.Core
             OnTimerUpdated?.Invoke(ElapsedTime);
         }
 
+        public bool TryUnlockAdmin(string code)
+        {
+            if (string.IsNullOrEmpty(code) || code.Trim() != AdminSecretCode)
+            {
+                AudioManager.Instance?.PlayInvalid();
+                return false;
+            }
+            SaveSystem.IsAdminMode = true;
+            AudioManager.Instance?.PlayLevelWin();
+            OnBoostersChanged?.Invoke();
+            OnGoldChanged?.Invoke(SaveSystem.Gold);
+            return true;
+        }
+
+        public void DisableAdminMode()
+        {
+            SaveSystem.IsAdminMode = false;
+            OnBoostersChanged?.Invoke();
+            OnGoldChanged?.Invoke(SaveSystem.Gold);
+        }
+
         public bool TryUseOrBuyBooster(BoosterType type)
         {
             if (CurrentState != GameState.Playing) return false;
+
+            if (IsAdminMode)
+            {
+                if (!ExecuteBoosterEffect(type))
+                {
+                    AudioManager.Instance?.PlayInvalid();
+                    return false;
+                }
+                AudioManager.Instance?.PlayBooster();
+                OnBoostersChanged?.Invoke();
+                return true;
+            }
 
             int owned = SaveSystem.GetBoosterCount(type);
             BoosterInfo info = BoosterInfo.GetInfo(type);

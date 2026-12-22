@@ -308,9 +308,17 @@ namespace LiquidSort.UI
                 _goldText.text = SaveSystem.Gold.ToString();
             }
 
+            bool isAdmin = SaveSystem.IsAdminMode;
             for (int i = 0; i < _boosterButtons.Count; i++)
             {
                 var item = _boosterButtons[i];
+                if (isAdmin)
+                {
+                    item.badgeText.text = "∞";
+                    item.bg.color = Color.white;
+                    continue;
+                }
+
                 int count = SaveSystem.GetBoosterCount(item.type);
                 BoosterInfo info = BoosterInfo.GetInfo(item.type);
                 if (count > 0)

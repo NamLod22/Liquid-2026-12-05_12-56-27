@@ -77,10 +77,19 @@ namespace LiquidSort.Data
             if (IsEmpty || target.IsFull) return false;
             if (target.IsEmpty)
             {
-                // Avoid pointless move of a uniform tube into an empty tube
-                return !IsUniform;
+                return true;
             }
             return TopColor == target.TopColor;
+        }
+
+        /// <summary>
+        /// Used by solver, Hint booster, and deadlock detection to avoid pointless uniform-to-empty moves.
+        /// </summary>
+        public bool CanProductivelyPourInto(TubeState target)
+        {
+            if (!CanPourInto(target)) return false;
+            if (target.IsEmpty && IsUniform) return false;
+            return true;
         }
 
         public int PourInto(TubeState target)

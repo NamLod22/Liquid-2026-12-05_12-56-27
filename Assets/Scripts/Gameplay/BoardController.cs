@@ -231,7 +231,7 @@ namespace LiquidSort.Gameplay
                 {
                     if (i == j) continue;
                     TubeState dst = _tubes[j].State;
-                    if (!src.CanPourInto(dst)) continue;
+                    if (!src.CanProductivelyPourInto(dst)) continue;
 
                     int moveScore = 0;
                     if (!dst.IsEmpty)
@@ -642,7 +642,7 @@ namespace LiquidSort.Gameplay
                 for (int j = 0; j < _tubes.Count; j++)
                 {
                     if (i == j) continue;
-                    if (src.CanPourInto(_tubes[j].State))
+                    if (src.CanProductivelyPourInto(_tubes[j].State))
                     {
                         return;
                     }
